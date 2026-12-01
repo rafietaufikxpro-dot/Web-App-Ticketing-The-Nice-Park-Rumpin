@@ -32,7 +32,7 @@ class OrderController extends Controller
      */
     public function show(Order $order): View
     {
-        $order->load(['user', 'product', 'schoolSubmission.reviewer', 'payments', 'eTicket']);
+        $order->load(['user', 'servedByUser', 'product', 'schoolSubmission.reviewer', 'payments', 'eTicket']);
 
         return view('admin.orders.show', compact('order'));
     }

@@ -26,10 +26,20 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
+        if ($request->user()?->is_active === false) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()
+                ->route('login')
+                ->with('error', 'Akun Anda sedang dinonaktifkan. Silakan hubungi Administrator.');
+        }
+
         $request->session()->regenerate();
 
-        $defaultRoute = $request->user()?->isAdmin()
-            ? route('admin.dashboard', absolute: false)
+        $defaultRoute = $request->user()
+            ? $request->user()->defaultHomeRoute()
             : route('dashboard', absolute: false);
 
         return redirect()->intended($defaultRoute);

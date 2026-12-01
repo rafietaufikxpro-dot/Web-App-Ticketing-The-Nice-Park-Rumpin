@@ -8,7 +8,7 @@ class ReviewSchoolSubmissionRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null && $this->user()->isAdmin();
+        return $this->user() !== null && $this->user()->hasRole('admin', 'staf_marketing');
     }
 
     public function rules(): array

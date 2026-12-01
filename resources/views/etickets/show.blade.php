@@ -33,9 +33,9 @@
                 </div>
             </div>
 
-            <!-- Body E-Ticket -->
-            <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
-                <div class="md:col-span-2 space-y-4">
+            <!-- Body E-Ticket (Gaya Boarding Pass / Sobekan Tiket) -->
+            <div class="grid grid-cols-1 md:grid-cols-12 items-stretch">
+                <div class="md:col-span-8 p-6 sm:p-8 space-y-4">
                     <div>
                         <span class="text-xs text-stone-500 uppercase font-bold tracking-wider">Kode E-Ticket</span>
                         <div class="text-2xl font-mono font-extrabold text-[#1f513b] mt-0.5">{{ $order->eTicket->ticket_code }}</div>
@@ -59,8 +59,8 @@
                             <strong class="text-stone-900">{{ $order->quantity }} {{ $order->order_type === 'general_ticket' ? 'Tiket' : 'Peserta' }}</strong>
                         </div>
                         <div>
-                            <span class="text-xs text-stone-500 block">Nama Pemesan</span>
-                            <strong class="text-stone-900">{{ $order->user->name }}</strong>
+                            <span class="text-xs text-stone-500 block">Nama Pemesan / Pengunjung</span>
+                            <strong class="text-stone-900">{{ $order->displayCustomerName() }}</strong>
                         </div>
                         <div>
                             <span class="text-xs text-stone-500 block">Total Terbayar (Lunas)</span>
@@ -77,13 +77,16 @@
                     </div>
                 </div>
 
-                <!-- QR Code -->
-                <div class="flex flex-col items-center justify-center p-5 rounded-2xl park-subtle">
-                    <div class="bg-white p-3 rounded-xl border border-stone-200 shadow-sm">
+                <!-- QR Code Stub dengan Garis Sobekan -->
+                <div class="md:col-span-4 relative p-6 sm:p-8 bg-stone-50/80 border-t-2 md:border-t-0 md:border-l-2 border-dashed border-stone-300 flex flex-col items-center justify-center">
+                    <span class="hidden md:block absolute -top-3 -left-3 w-6 h-6 rounded-full bg-white border-b-2 border-r-2 border-stone-200"></span>
+                    <span class="hidden md:block absolute -bottom-3 -left-3 w-6 h-6 rounded-full bg-stone-50 border-t-2 border-r-2 border-stone-200"></span>
+
+                    <div class="bg-white p-3.5 rounded-2xl border border-stone-200 shadow-sm">
                         {!! $qrCodeSvg !!}
                     </div>
-                    <span class="text-xs font-mono font-bold text-stone-800 mt-3">{{ $order->eTicket->ticket_code }}</span>
-                    <span class="text-[11px] text-stone-500 text-center mt-1">Pindai QR Code ini di loket masuk The Nice Park Rumpin</span>
+                    <span class="text-xs font-mono font-extrabold text-stone-800 mt-3">{{ $order->eTicket->ticket_code }}</span>
+                    <span class="text-[11px] text-stone-500 text-center mt-1 leading-snug">Pindai QR Code ini di loket masuk The Nice Park Rumpin</span>
                 </div>
             </div>
 

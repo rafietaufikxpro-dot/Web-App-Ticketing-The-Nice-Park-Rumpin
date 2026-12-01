@@ -51,26 +51,48 @@ class MidtransPaymentService
         $attemptCount = $order->payments()->count();
         $midtransOrderId = $attemptCount === 0
             ? $order->order_code
-            : $order->order_code . '-R' . $attemptCount;
+            : $order->order_code.'-R'.$attemptCount;
+
+        $unitPriceInt = (int) round((float) $order->unit_price);
+        $quantityInt = (int) $order->quantity;
+        $grossAmount = (int) round((float) $order->total_amount);
+
+        $itemDetails = [
+            [
+                'id' => 'PROD-'.$order->product->id,
+                'price' => $unitPriceInt,
+                'quantity' => $quantityInt,
+                'name' => Str::limit($order->product->name, 48, ''),
+            ],
+        ];
+
+        $subtotalInt = $unitPriceInt * $quantityInt;
+        $discountInt = $subtotalInt - $grossAmount;
+
+        if ($discountInt > 0) {
+            $discountLabel = $order->discount_name
+                ? $order->discount_name.' ('.$order->formattedDiscountPercentage().'%)'
+                : 'Diskon '.$order->formattedDiscountPercentage().'%';
+
+            $itemDetails[] = [
+                'id' => 'DISCOUNT',
+                'price' => -$discountInt,
+                'quantity' => 1,
+                'name' => Str::limit($discountLabel, 48, ''),
+            ];
+        }
 
         $params = [
             'transaction_details' => [
                 'order_id' => $midtransOrderId,
-                'gross_amount' => (int) round((float) $order->total_amount),
+                'gross_amount' => $grossAmount,
             ],
             'customer_details' => [
                 'first_name' => $order->user->name,
                 'email' => $order->user->email,
                 'phone' => $order->user->phone ?? '081200000000',
             ],
-            'item_details' => [
-                [
-                    'id' => 'PROD-' . $order->product->id,
-                    'price' => (int) round((float) $order->unit_price),
-                    'quantity' => (int) $order->quantity,
-                    'name' => Str::limit($order->product->name, 48, ''),
-                ],
-            ],
+            'item_details' => $itemDetails,
         ];
 
         $snapToken = Snap::getSnapToken($params);
@@ -109,7 +131,7 @@ class MidtransPaymentService
             abort(400, 'Payload notifikasi Midtrans tidak lengkap.');
         }
 
-        $expectedSignature = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
+        $expectedSignature = hash('sha512', $orderId.$statusCode.$grossAmount.$serverKey);
 
         if (! hash_equals($expectedSignature, $signatureKey)) {
             abort(403, 'Signature key Midtrans tidak valid.');
@@ -152,7 +174,10 @@ class MidtransPaymentService
      */
     public function syncPaymentAndOrderStatus(Order $order, array $responseData): void
     {
-        DB::transaction(function () use ($order, $responseData) {
+        $wasAlreadyPaid = $order->status === 'paid';
+        $newlyIssuedTicket = null;
+
+        DB::transaction(function () use ($order, $responseData, $wasAlreadyPaid, &$newlyIssuedTicket) {
             $transactionStatus = (string) ($responseData['transaction_status'] ?? 'pending');
             $fraudStatus = (string) ($responseData['fraud_status'] ?? 'accept');
             $paymentType = $responseData['payment_type'] ?? null;
@@ -191,7 +216,11 @@ class MidtransPaymentService
 
             if ($isPaid) {
                 $order->update(['status' => 'paid']);
-                $this->issueETicketIdempotently($order);
+                $ticket = $this->issueETicketIdempotently($order);
+
+                if (! $wasAlreadyPaid) {
+                    $newlyIssuedTicket = $ticket;
+                }
             } elseif ($transactionStatus === 'expire' && $order->status !== 'paid') {
                 $order->update(['status' => 'expired']);
             } elseif (in_array($transactionStatus, ['cancel', 'deny'], true) && $order->status !== 'paid') {
@@ -200,6 +229,27 @@ class MidtransPaymentService
                 $order->update(['status' => 'pending_payment']);
             }
         });
+
+        if ($newlyIssuedTicket) {
+            $order->loadMissing(['user', 'product', 'schoolSubmission']);
+            $phone = $order->schoolSubmission?->pic_phone ?: $order->user?->phone;
+
+            if ($phone) {
+                app(FonnteWhatsAppService::class)->send(
+                    $phone,
+                    "*PEMBAYARAN LUNAS & E-TICKET TERBIT — THE NICE PARK RUMPIN*\n\n"
+                    ."Halo *{$order->displayCustomerName()}*,\n"
+                    ."Terima kasih! Pembayaran pesanan Anda telah terverifikasi *LUNAS*.\n\n"
+                    ."• Kode E-Ticket: *{$newlyIssuedTicket->ticket_code}*\n"
+                    ."• Kode Pesanan: {$order->order_code}\n"
+                    ."• Produk: {$order->product?->name}\n"
+                    ."• Tanggal Kunjungan: *{$order->visit_date->format('d F Y')}*\n"
+                    ."• Jumlah: {$order->quantity} tiket/peserta\n"
+                    ."• Total Terbayar: {$order->formattedTotalAmount()}\n\n"
+                    .'Lihat & unduh QR Code E-Ticket Anda di: '.route('etickets.show', $order)
+                );
+            }
+        }
     }
 
     /**
@@ -207,7 +257,7 @@ class MidtransPaymentService
      */
     public function issueETicketIdempotently(Order $order): ETicket
     {
-        $ticketCode = 'ETIX-NPR-' . strtoupper(Str::random(4)) . '-' . str_pad((string) $order->id, 4, '0', STR_PAD_LEFT);
+        $ticketCode = 'ETIX-NPR-'.strtoupper(Str::random(4)).'-'.str_pad((string) $order->id, 4, '0', STR_PAD_LEFT);
 
         return ETicket::firstOrCreate(
             ['order_id' => $order->id],

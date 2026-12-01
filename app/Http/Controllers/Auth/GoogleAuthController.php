@@ -62,14 +62,17 @@ class GoogleAuthController extends Controller
             ]);
         }
 
+        if ($user->is_active === false) {
+            return redirect()
+                ->route('login')
+                ->with('error', 'Akun Anda sedang dinonaktifkan oleh Administrator.');
+        }
+
         Auth::login($user, true);
+        request()->session()->regenerate();
         session()->forget('url.intended');
 
-        $targetRoute = $user->isAdmin()
-            ? route('admin.dashboard')
-            : route('orders.index');
-
-        return redirect($targetRoute)
-            ->with('success', 'Berhasil masuk dengan akun Google sebagai ' . $user->name . '.');
+        return redirect($user->defaultHomeRoute())
+            ->with('success', 'Berhasil masuk dengan akun Google sebagai '.$user->name.'.');
     }
 }

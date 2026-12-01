@@ -32,13 +32,24 @@
                         <dd class="font-semibold text-stone-800 mt-0.5">{{ $order->created_at->format('d M Y, H:i') }} WIB</dd>
                     </div>
                     <div>
-                        <dt class="text-xs text-stone-500">Nama Pelanggan</dt>
-                        <dd class="font-bold text-stone-900 mt-0.5">{{ $order->user->name }}</dd>
+                        <dt class="text-xs text-stone-500">Nama Pelanggan / Pengunjung</dt>
+                        <dd class="font-bold text-stone-900 mt-0.5">{{ $order->displayCustomerName() }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs text-stone-500">Kontak Pelanggan</dt>
-                        <dd class="font-semibold text-stone-800 mt-0.5">{{ $order->user->email }} / {{ $order->user->phone ?? '-' }}</dd>
+                        <dt class="text-xs text-stone-500">Channel Penjualan</dt>
+                        <dd class="font-semibold text-stone-800 mt-0.5">
+                            {{ $order->salesChannelLabel() }}
+                            @if($order->isWalkIn() && $order->servedByUser)
+                                <span class="text-xs text-stone-500">(Kasir: {{ $order->servedByUser->name }})</span>
+                            @endif
+                        </dd>
                     </div>
+                    @if(! $order->isWalkIn())
+                        <div>
+                            <dt class="text-xs text-stone-500">Kontak Pelanggan</dt>
+                            <dd class="font-semibold text-stone-800 mt-0.5">{{ $order->user->email }} / {{ $order->user->phone ?? '-' }}</dd>
+                        </div>
+                    @endif
                     <div>
                         <dt class="text-xs text-stone-500">Produk Wisata</dt>
                         <dd class="font-bold text-stone-900 mt-0.5">{{ $order->product->name }} ({{ $order->typeLabel() }})</dd>
@@ -51,6 +62,16 @@
                         <dt class="text-xs text-stone-500">Jumlah &amp; Harga Satuan</dt>
                         <dd class="font-semibold text-stone-800 mt-0.5">{{ $order->quantity }} &times; {{ $order->formattedUnitPrice() }}</dd>
                     </div>
+                    @if($order->hasDiscount())
+                        <div>
+                            <dt class="text-xs text-stone-500">Subtotal</dt>
+                            <dd class="font-semibold text-stone-800 mt-0.5">{{ $order->formattedSubtotalAmount() }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-stone-500">{{ $order->discount_name ?? 'Diskon' }} ({{ $order->formattedDiscountPercentage() }}%)</dt>
+                            <dd class="font-bold text-rose-600 mt-0.5">- {{ $order->formattedDiscountAmount() }}</dd>
+                        </div>
+                    @endif
                     <div>
                         <dt class="text-xs text-stone-500">Total Biaya</dt>
                         <dd class="font-extrabold text-[#1f513b] mt-0.5">{{ $order->formattedTotalAmount() }}</dd>

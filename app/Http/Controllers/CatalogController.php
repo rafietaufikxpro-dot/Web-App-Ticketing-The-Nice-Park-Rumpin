@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Discount;
 use App\Models\Product;
 use Illuminate\View\View;
 
@@ -17,10 +18,14 @@ class CatalogController extends Controller
             ->orderBy('price')
             ->get();
 
+        $activeDiscounts = Discount::currentlyActive()
+            ->orderByDesc('percentage')
+            ->get();
+
         $generalTickets = $products->where('type', 'general_ticket');
         $schoolPackages = $products->where('type', 'school_package');
 
-        return view('catalog.index', compact('generalTickets', 'schoolPackages'));
+        return view('catalog.index', compact('generalTickets', 'schoolPackages', 'activeDiscounts'));
     }
 
     /**
@@ -32,6 +37,8 @@ class CatalogController extends Controller
             abort(404, 'Produk wisata tidak ditemukan atau sedang tidak aktif.');
         }
 
-        return view('catalog.show', compact('product'));
+        $activeDiscounts = Discount::activeForProduct($product);
+
+        return view('catalog.show', compact('product', 'activeDiscounts'));
     }
 }

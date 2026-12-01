@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
+use App\Models\ActivityLog;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -36,7 +37,13 @@ class ProductController extends Controller
             unset($data['image']);
         }
 
-        Product::create($data);
+        $product = Product::create($data);
+
+        ActivityLog::record(
+            'product.created',
+            "Menambahkan produk wisata baru: {$product->name} ({$product->formattedPrice()})",
+            $product
+        );
 
         return redirect()
             ->route('admin.products.index')
@@ -64,6 +71,12 @@ class ProductController extends Controller
 
         $product->update($data);
 
+        ActivityLog::record(
+            'product.updated',
+            "Memperbarui produk wisata: {$product->name} ({$product->formattedPrice()})",
+            $product
+        );
+
         return redirect()
             ->route('admin.products.index')
             ->with('success', 'Data produk wisata berhasil diperbarui.');
@@ -81,7 +94,13 @@ class ProductController extends Controller
             Storage::disk('public')->delete($product->image);
         }
 
+        $productName = $product->name;
         $product->delete();
+
+        ActivityLog::record(
+            'product.deleted',
+            "Menghapus produk wisata: {$productName}"
+        );
 
         return redirect()
             ->route('admin.products.index')

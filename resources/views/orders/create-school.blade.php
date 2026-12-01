@@ -6,10 +6,40 @@
         </div>
     </x-slot>
 
+    @php
+        $promoList = $activeDiscounts->map(fn ($d) => [
+            'name' => $d->name,
+            'percentage' => (float) $d->percentage,
+            'min_quantity' => (int) $d->min_quantity,
+            'ends_at' => $d->ends_at->format('d M Y, H:i'),
+        ])->values();
+    @endphp
+
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
          x-data="{
             unitPrice: {{ (float) $product->price }},
+            productDiscountPercent: {{ (float) $product->discount_percentage }},
+            promos: @js($promoList),
             quantity: {{ (int) old('quantity', $product->min_participants) }},
+            get activePromo() {
+                const qty = this.quantity || 0;
+                const matched = this.promos.filter(p => qty >= p.min_quantity);
+                if (matched.length === 0) return null;
+                return matched.reduce((best, cur) => cur.percentage > best.percentage ? cur : best, matched[0]);
+            },
+            get discountPercent() {
+                const promoPct = this.activePromo ? this.activePromo.percentage : 0;
+                return Math.max(this.productDiscountPercent, promoPct);
+            },
+            get discountName() {
+                if (this.activePromo && this.activePromo.percentage >= this.productDiscountPercent && this.activePromo.percentage > 0) {
+                    return this.activePromo.name;
+                }
+                return 'Diskon Rombongan';
+            },
+            get subtotal() { return (this.quantity || 0) * this.unitPrice; },
+            get discountAmount() { return Math.round(this.subtotal * (this.discountPercent / 100)); },
+            get finalTotal() { return Math.max(0, this.subtotal - this.discountAmount); },
             formatRupiah(num) {
                 return 'Rp ' + new Intl.NumberFormat('id-ID').format(num);
             }
@@ -112,15 +142,29 @@
                         <span class="font-semibold text-stone-800">{{ $product->formattedPrice() }}</span>
                     </div>
                     <div class="flex justify-between text-sm text-stone-600">
-                        <span>Jumlah Peserta</span>
-                        <span class="font-semibold text-stone-800" x-text="(quantity || 0) + ' Peserta'"></span>
+                        <span>Subtotal (<span x-text="(quantity || 0) + ' Peserta'"></span>)</span>
+                        <span class="font-semibold text-stone-800" x-text="formatRupiah(subtotal)"></span>
                     </div>
+                    <template x-if="discountPercent > 0">
+                        <div class="flex justify-between text-sm text-red-600 font-bold">
+                            <span><span x-text="discountName"></span> (<span x-text="discountPercent"></span>%)</span>
+                            <span x-text="'- ' + formatRupiah(discountAmount)"></span>
+                        </div>
+                    </template>
+                    @if($activeDiscounts->isNotEmpty())
+                        <div class="pt-1 text-[11px] text-rose-700 font-medium">
+                            Promo aktif:
+                            @foreach($activeDiscounts as $promo)
+                                <span class="inline-block me-2"><strong>{{ $promo->name }}</strong> ({{ $promo->formattedPercentage() }}, min. {{ $promo->min_quantity }} peserta, s/d {{ $promo->ends_at->format('d M Y') }})</span>
+                            @endforeach
+                        </div>
+                    @endif
                     <div class="pt-3 border-t border-stone-200 flex justify-between items-center">
                         <span class="font-bold text-stone-900">Estimasi Total Biaya Kunjungan</span>
-                        <span class="text-2xl font-extrabold text-[#c96a1b]" x-text="formatRupiah((quantity || 0) * unitPrice)"></span>
+                        <span class="text-2xl font-extrabold text-[#c96a1b]" x-text="formatRupiah(finalTotal)"></span>
                     </div>
                     <p class="text-[11px] text-stone-500">
-                        *Total biaya resmi dihitung secara otomatis oleh server berdasarkan harga paket di database.
+                        *Total biaya dan potongan diskon resmi dihitung otomatis oleh server berdasarkan harga paket di database.
                     </p>
                 </div>
 

@@ -162,6 +162,16 @@
                             <span>Jumlah</span>
                             <span class="font-semibold text-stone-800">{{ $order->quantity }} {{ $order->order_type === 'general_ticket' ? 'Tiket' : 'Peserta' }}</span>
                         </div>
+                        @if($order->hasDiscount())
+                            <div class="flex justify-between text-stone-600">
+                                <span>Subtotal</span>
+                                <span class="font-semibold text-stone-800">{{ $order->formattedSubtotalAmount() }}</span>
+                            </div>
+                            <div class="flex justify-between text-red-600 font-semibold">
+                                <span>{{ $order->discount_name ?? 'Diskon' }} ({{ $order->formattedDiscountPercentage() }}%)</span>
+                                <span>- {{ $order->formattedDiscountAmount() }}</span>
+                            </div>
+                        @endif
                         <div class="pt-3 border-t border-stone-200 flex justify-between items-center">
                             <span class="font-bold text-stone-900">Total Biaya</span>
                             <span class="text-2xl font-extrabold text-[#1f513b]">{{ $order->formattedTotalAmount() }}</span>

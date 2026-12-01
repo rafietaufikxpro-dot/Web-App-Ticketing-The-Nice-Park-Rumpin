@@ -25,17 +25,60 @@
                 <div class="space-y-6">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200">
                         <div>
-                            <span class="text-xs text-slate-500 uppercase font-bold tracking-wider">Harga Resmi</span>
-                            <div class="text-3xl font-extrabold {{ $product->isGeneralTicket() ? 'text-[#0f5132]' : 'text-[#ea580c]' }} mt-1">
-                                {{ $product->formattedPrice() }}
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs text-slate-500 uppercase font-bold tracking-wider">Harga Resmi</span>
+                                @if($product->hasDiscount())
+                                    <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-red-600 text-white">
+                                        Diskon {{ $product->formattedDiscountPercentage() }}%
+                                    </span>
+                                @endif
+                            </div>
+                            <div class="mt-1 flex items-baseline gap-2.5 flex-wrap">
+                                @if($product->hasDiscount())
+                                    <span class="text-base text-slate-400 line-through font-semibold">{{ $product->formattedPrice() }}</span>
+                                    <span class="text-3xl font-extrabold {{ $product->isGeneralTicket() ? 'text-[#0f5132]' : 'text-[#ea580c]' }}">
+                                        {{ $product->formattedDiscountedPrice() }}
+                                    </span>
+                                @else
+                                    <span class="text-3xl font-extrabold {{ $product->isGeneralTicket() ? 'text-[#0f5132]' : 'text-[#ea580c]' }}">
+                                        {{ $product->formattedPrice() }}
+                                    </span>
+                                @endif
                                 <span class="text-sm font-medium text-slate-500">/ {{ $product->isGeneralTicket() ? 'tiket' : 'peserta' }}</span>
                             </div>
                         </div>
-                        <div class="bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-sm">
-                            <span class="text-slate-600">Minimal Pemesanan:</span>
-                            <strong class="text-slate-900 ms-1">{{ $product->min_participants }} {{ $product->isGeneralTicket() ? 'Tiket' : 'Peserta' }}</strong>
+                        <div class="bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-sm space-y-0.5">
+                            <div>
+                                <span class="text-slate-600">Min. Pemesanan:</span>
+                                <strong class="text-slate-900 ms-1">{{ $product->min_participants }} {{ $product->isGeneralTicket() ? 'Tiket' : 'Peserta' }}</strong>
+                            </div>
+                            @if($product->max_participants)
+                                <div>
+                                    <span class="text-slate-600">Maks. Pembelian:</span>
+                                    <strong class="text-red-700 ms-1">{{ $product->max_participants }} {{ $product->isGeneralTicket() ? 'Tiket' : 'Peserta' }}</strong>
+                                </div>
+                            @endif
                         </div>
                     </div>
+
+                    @if($activeDiscounts->isNotEmpty())
+                        <div class="space-y-2.5">
+                            @foreach($activeDiscounts as $promo)
+                                <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div>
+                                        <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-rose-600 text-white me-1.5">
+                                            Diskon {{ $promo->formattedPercentage() }}
+                                        </span>
+                                        <strong>{{ $promo->name }}</strong>
+                                        <span class="text-rose-800 block sm:inline sm:ms-1">(Min. {{ $promo->min_quantity }} {{ $product->isGeneralTicket() ? 'tiket' : 'peserta' }})</span>
+                                    </div>
+                                    <span class="text-[11px] font-semibold text-rose-700 shrink-0">
+                                        s/d {{ $promo->ends_at->format('d M Y, H:i') }} WIB
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
 
                     <div>
                         <h2 class="text-base font-extrabold text-slate-900 mb-2">Deskripsi &amp; Fasilitas</h2>

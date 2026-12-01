@@ -122,11 +122,14 @@
             @forelse($orders as $index => $order)
                 <tr>
                     <td>{{ $index + 1 }}</td>
-                    <td><strong>{{ $order->order_code }}</strong></td>
+                    <td>
+                        <strong>{{ $order->order_code }}</strong>
+                        <br><span style="font-size: 9px; color: #475569;">{{ $order->salesChannelLabel() }}</span>
+                    </td>
                     <td>{{ $order->created_at->format('d/m/Y') }}</td>
                     <td>{{ $order->visit_date->format('d/m/Y') }}</td>
                     <td>
-                        {{ $order->user->name }}
+                        {{ $order->displayCustomerName() }}
                         @if($order->schoolSubmission)
                             <br><span style="color: #9a3412;">{{ $order->schoolSubmission->school_name }}</span>
                         @endif

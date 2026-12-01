@@ -25,7 +25,7 @@ class GoogleAuthTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('orders.index'));
+        $response->assertRedirect(route('dashboard'));
         $this->assertAuthenticated();
 
         $this->assertDatabaseHas('users', [

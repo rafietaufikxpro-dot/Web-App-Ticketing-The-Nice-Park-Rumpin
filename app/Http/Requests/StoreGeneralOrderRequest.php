@@ -19,10 +19,11 @@ class StoreGeneralOrderRequest extends FormRequest
         /** @var Product|null $product */
         $product = $this->route('product');
         $minParticipants = $product ? max(1, (int) $product->min_participants) : 1;
+        $maxParticipants = ($product && $product->max_participants) ? (int) $product->max_participants : 19;
 
         return [
             'visit_date' => ['required', 'date', 'after_or_equal:today'],
-            'quantity' => ['required', 'integer', 'min:' . $minParticipants, 'max:500'],
+            'quantity' => ['required', 'integer', 'min:'.$minParticipants, 'max:'.$maxParticipants],
         ];
     }
 
@@ -47,12 +48,7 @@ class StoreGeneralOrderRequest extends FormRequest
             if (str_contains($productName, 'weekday') && $date->isWeekend()) {
                 $validator->errors()->add(
                     'visit_date',
-                    'Tiket Weekday hanya berlaku untuk kunjungan hari Senin–Jumat. Untuk hari Sabtu/Minggu, silakan pilih Tiket Weekend.'
-                );
-            } elseif (str_contains($productName, 'weekend') && $date->isWeekday()) {
-                $validator->errors()->add(
-                    'visit_date',
-                    'Tiket Weekend hanya berlaku untuk kunjungan hari Sabtu dan Minggu. Untuk hari Senin–Jumat, silakan pilih Tiket Weekday.'
+                    'Tiket Weekday hanya berlaku untuk kunjungan hari Senin–Jumat. Untuk hari Sabtu/Minggu, silakan pilih Tiket Weekend & Hari Libur.'
                 );
             }
         });
@@ -63,6 +59,7 @@ class StoreGeneralOrderRequest extends FormRequest
         /** @var Product|null $product */
         $product = $this->route('product');
         $minParticipants = $product ? max(1, (int) $product->min_participants) : 1;
+        $maxParticipants = ($product && $product->max_participants) ? (int) $product->max_participants : 19;
 
         return [
             'visit_date.required' => 'Tanggal kunjungan wajib diisi.',
@@ -71,7 +68,7 @@ class StoreGeneralOrderRequest extends FormRequest
             'quantity.required' => 'Jumlah tiket wajib diisi.',
             'quantity.integer' => 'Jumlah tiket harus berupa angka bulat.',
             'quantity.min' => "Minimal pemesanan untuk tiket ini adalah {$minParticipants} tiket.",
-            'quantity.max' => 'Maksimal pemesanan dalam satu transaksi adalah 500 tiket.',
+            'quantity.max' => "Maksimal pembelian tiket umum (bukan rombongan) adalah {$maxParticipants} tiket per transaksi. Untuk 20 orang atau lebih, silakan pilih Paket Kunjungan Sekolah / Rombongan.",
         ];
     }
 }

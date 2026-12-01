@@ -42,9 +42,9 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
-        if ($request->user()->isAdmin()) {
+        if ($request->user()->isStaff()) {
             return Redirect::route('profile.edit')
-                ->with('error', 'Akun Administrator tidak dapat dihapus melalui halaman profil.');
+                ->with('error', 'Akun staf dan Administrator tidak dapat dihapus melalui halaman profil. Hubungi Administrator.');
         }
 
         $request->validateWithBag('userDeletion', [

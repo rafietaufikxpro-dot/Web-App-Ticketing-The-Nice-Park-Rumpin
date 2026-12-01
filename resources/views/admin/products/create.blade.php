@@ -16,7 +16,7 @@
                 <x-input-error :messages="$errors->get('name')" class="mt-2" />
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <x-input-label for="type" value="Kategori Produk" class="font-semibold text-stone-700" />
                     <select id="type" name="type" class="park-input mt-1.5 block w-full">
@@ -27,15 +27,31 @@
                 </div>
 
                 <div>
-                    <x-input-label for="price" value="Harga Satuan (Rp)" class="font-semibold text-stone-700" />
+                    <x-input-label for="price" value="Harga Normal / Satuan (Rp)" class="font-semibold text-stone-700" />
                     <x-text-input id="price" name="price" type="number" step="1" min="1000" class="mt-1.5 block w-full" :value="old('price', 30000)" required />
                     <x-input-error :messages="$errors->get('price')" class="mt-2" />
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <x-input-label for="discount_percentage" value="Diskon (%)" class="font-semibold text-stone-700" />
+                    <x-text-input id="discount_percentage" name="discount_percentage" type="number" step="0.01" min="0" max="90" class="mt-1.5 block w-full" :value="old('discount_percentage', 0)" />
+                    <p class="text-[11px] text-stone-500 mt-1">Isi 0 jika tanpa diskon (maks. 90%).</p>
+                    <x-input-error :messages="$errors->get('discount_percentage')" class="mt-2" />
                 </div>
 
                 <div>
                     <x-input-label for="min_participants" value="Minimal Peserta / Tiket" class="font-semibold text-stone-700" />
                     <x-text-input id="min_participants" name="min_participants" type="number" min="1" class="mt-1.5 block w-full" :value="old('min_participants', 1)" required />
                     <x-input-error :messages="$errors->get('min_participants')" class="mt-2" />
+                </div>
+
+                <div>
+                    <x-input-label for="max_participants" value="Maksimal Peserta (Opsional)" class="font-semibold text-stone-700" />
+                    <x-text-input id="max_participants" name="max_participants" type="number" min="1" max="1000" class="mt-1.5 block w-full" :value="old('max_participants')" placeholder="Contoh: 19" />
+                    <p class="text-[11px] text-stone-500 mt-1">Kosongkan untuk rombongan tanpa batas.</p>
+                    <x-input-error :messages="$errors->get('max_participants')" class="mt-2" />
                 </div>
             </div>
 

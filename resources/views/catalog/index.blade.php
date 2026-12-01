@@ -120,6 +120,26 @@
             </div>
         </div>
 
+        @if($activeDiscounts->isNotEmpty())
+            <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                @foreach($activeDiscounts as $promo)
+                    <div class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-gradient-to-r from-rose-50 via-amber-50/70 to-emerald-50 border border-rose-200/80 shadow-sm">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-600 text-white">
+                                    DISKON {{ $promo->formattedPercentage() }}
+                                </span>
+                                <span class="font-extrabold text-slate-900 text-sm truncate">{{ $promo->name }}</span>
+                            </div>
+                            <p class="text-xs text-slate-600 mt-1">
+                                {{ $promo->applicableTypeLabel() }} &bull; Min. {{ $promo->min_quantity }} tiket &bull; Berlaku s/d <strong>{{ $promo->ends_at->format('d M Y, H:i') }} WIB</strong>
+                            </p>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
         @if($allProducts->isEmpty())
             <div class="py-16 text-center text-slate-500">
                 Belum ada produk tiket yang aktif saat ini.
@@ -127,6 +147,14 @@
         @else
             <div class="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 @foreach($allProducts as $product)
+                    @php
+                        $bestPromo = $activeDiscounts->first(fn ($d) => in_array($d->applicable_type, ['all', $product->type], true));
+                        $displayDiscountPercent = max((float) $product->discount_percentage, (float) ($bestPromo?->percentage ?? 0));
+                        $displayDiscountLabel = $bestPromo && (float) $bestPromo->percentage >= (float) $product->discount_percentage
+                            ? $bestPromo->name
+                            : null;
+                        $displayDiscountedPrice = max(0, round((float) $product->price - ((float) $product->price * ($displayDiscountPercent / 100)), 2));
+                    @endphp
                     <div x-show="tab === 'all' || (tab === 'general' && '{{ $product->type }}' === 'general_ticket') || (tab === 'school' && '{{ $product->type }}' === 'school_package')"
                          x-transition.opacity
                          class="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:border-emerald-700/40 transition-all duration-300 flex flex-col justify-between">
@@ -135,10 +163,15 @@
                                 <img src="{{ $product->imageUrl() }}"
                                      alt="{{ $product->name }}"
                                      class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
-                                <div class="absolute top-3 left-3">
+                                <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
                                     <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold shadow-sm {{ $product->isGeneralTicket() ? 'bg-[#0f5132] text-white' : 'bg-[#ea580c] text-white' }}">
                                         {{ $product->isGeneralTicket() ? 'Tiket Umum' : 'Paket Sekolah' }}
                                     </span>
+                                    @if($displayDiscountPercent > 0)
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-red-600 text-white shadow-sm">
+                                            Diskon {{ rtrim(rtrim(number_format($displayDiscountPercent, 2, '.', ''), '0'), '.') }}%
+                                        </span>
+                                    @endif
                                 </div>
                             </div>
 
@@ -153,19 +186,36 @@
                                 </p>
                                 <div class="mt-3 text-xs font-semibold text-slate-500">
                                     Min. {{ $product->min_participants }} {{ $product->isGeneralTicket() ? 'tiket' : 'peserta' }}
+                                    @if($product->max_participants)
+                                        &bull; Maks. {{ $product->max_participants }} {{ $product->isGeneralTicket() ? 'tiket' : 'peserta' }}
+                                    @endif
                                     @if($product->isSchoolPackage())
                                         &bull; <span class="text-amber-700">Verifikasi Admin</span>
                                     @endif
                                 </div>
+                                @if($displayDiscountLabel)
+                                    <div class="mt-2 text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200/80 rounded-lg px-2.5 py-1 inline-block">
+                                        {{ $displayDiscountLabel }} (min. {{ $bestPromo->min_quantity }} tiket)
+                                    </div>
+                                @endif
                             </div>
                         </div>
 
                         <div class="px-5 pb-5 pt-3 border-t border-slate-100">
                             <div class="flex items-baseline justify-between mb-3.5">
-                                <span class="text-xs text-slate-500">Mulai dari</span>
-                                <span class="text-xl font-extrabold {{ $product->isGeneralTicket() ? 'text-[#0f5132]' : 'text-[#ea580c]' }}">
-                                    {{ $product->formattedPrice() }}
-                                </span>
+                                <span class="text-xs text-slate-500">{{ $displayDiscountPercent > 0 ? 'Mulai Harga Promo' : 'Harga Resmi' }}</span>
+                                <div class="text-right">
+                                    @if($displayDiscountPercent > 0)
+                                        <span class="block text-xs text-slate-400 line-through">{{ $product->formattedPrice() }}</span>
+                                        <span class="text-xl font-extrabold {{ $product->isGeneralTicket() ? 'text-[#0f5132]' : 'text-[#ea580c]' }}">
+                                            Rp {{ number_format($displayDiscountedPrice, 0, ',', '.') }}
+                                        </span>
+                                    @else
+                                        <span class="text-xl font-extrabold {{ $product->isGeneralTicket() ? 'text-[#0f5132]' : 'text-[#ea580c]' }}">
+                                            {{ $product->formattedPrice() }}
+                                        </span>
+                                    @endif
+                                </div>
                             </div>
 
                             <div class="grid grid-cols-2 gap-2">
@@ -359,6 +409,141 @@
                     <img src="{{ asset('images/' . rawurlencode('diskon rombongan.jpg')) }}"
                          alt="Diskon 20% Untuk Rombongan"
                          class="w-full aspect-[4/5] object-cover">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. CARA PESAN TIKET ONLINE (3 LANGKAH MUDAH) -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
+        <div class="text-center max-w-2xl mx-auto mb-12">
+            <span class="text-xs font-extrabold uppercase tracking-widest text-[#0f5132]">Cepat &amp; Tanpa Antre</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1.5">
+                Cara Pesan Tiket Online dalam 3 Langkah
+            </h2>
+            <p class="text-sm text-slate-600 mt-2">
+                Pemesanan resmi The Nice Park Rumpin dapat dilakukan kapan saja langsung dari smartphone Anda.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition">
+                <div class="w-11 h-11 rounded-xl bg-emerald-100 text-[#0f5132] font-extrabold text-base flex items-center justify-center mb-4">
+                    01
+                </div>
+                <h3 class="font-extrabold text-slate-900 text-base">Pilih Tiket &amp; Tanggal</h3>
+                <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                    Pilih Tiket Umum (Weekday/Weekend) atau ajukan Paket Rombongan Sekolah, lalu tentukan tanggal kunjungan dan jumlah tiket.
+                </p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition">
+                <div class="w-11 h-11 rounded-xl bg-amber-100 text-[#c96a1b] font-extrabold text-base flex items-center justify-center mb-4">
+                    02
+                </div>
+                <h3 class="font-extrabold text-slate-900 text-base">Bayar Aman via Midtrans</h3>
+                <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                    Selesaikan pembayaran secara online menggunakan QRIS, Virtual Account, atau e-Wallet yang terverifikasi otomatis oleh sistem.
+                </p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition">
+                <div class="w-11 h-11 rounded-xl bg-teal-100 text-teal-800 font-extrabold text-base flex items-center justify-center mb-4">
+                    03
+                </div>
+                <h3 class="font-extrabold text-slate-900 text-base">Scan QR E-Ticket di Gerbang</h3>
+                <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                    E-Ticket QR Code terbit otomatis setelah lunas. Cukup tunjukkan dari HP atau unduh PDF kepada petugas loket saat kedatangan.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 8. FAQ SINGKAT & PETA LOKASI WISATA -->
+    <section class="bg-slate-50 border-t border-slate-200 py-16 lg:py-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <!-- FAQ Interaktif -->
+            <div class="lg:col-span-6 space-y-4" x-data="{ openFaq: 1 }">
+                <div>
+                    <span class="text-xs font-extrabold uppercase tracking-widest text-[#0f5132]">Informasi Pengunjung</span>
+                    <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight mt-1">Pertanyaan yang Sering Diajukan</h2>
+                </div>
+
+                @php
+                    $faqs = [
+                        [
+                            'id' => 1,
+                            'q' => 'Apakah anak-anak wajib membeli tiket masuk?',
+                            'a' => 'Anak dengan tinggi badan di atas 80 cm wajib memiliki tiket penuh. Untuk balita di bawah 80 cm gratis masuk kawasan.',
+                        ],
+                        [
+                            'id' => 2,
+                            'q' => 'Apakah E-Ticket bisa digunakan di hari lain?',
+                            'a' => 'Tidak. E-Ticket hanya berlaku pada tanggal kunjungan yang dipilih saat pemesanan dan akan hangus jika tidak digunakan hingga jam tutup loket (17.00 WIB).',
+                        ],
+                        [
+                            'id' => 3,
+                            'q' => 'Bagaimana cara memesan untuk rombongan 20 orang atau lebih?',
+                            'a' => 'Untuk kunjungan 20 peserta atau lebih (sekolah/instansi), silakan pilih menu Paket Kunjungan Sekolah (minimal H-3) agar mendapatkan potongan rombongan dan jadwal khusus dari Admin.',
+                        ],
+                        [
+                            'id' => 4,
+                            'q' => 'Bagaimana jika saya sudah bayar tapi E-Ticket belum muncul?',
+                            'a' => 'Buka halaman Detail Pesanan lalu klik tombol "Cek Status Pembayaran" agar server memverifikasi langsung ke Midtrans dan menerbitkan E-Ticket Anda.',
+                        ],
+                    ];
+                @endphp
+
+                <div class="space-y-2.5 pt-2">
+                    @foreach($faqs as $faq)
+                        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+                            <button type="button"
+                                    @click="openFaq = openFaq === {{ $faq['id'] }} ? null : {{ $faq['id'] }}"
+                                    class="w-full px-5 py-4 text-left flex items-center justify-between gap-3 font-bold text-sm text-slate-900 hover:bg-slate-50 transition">
+                                <span>{{ $faq['q'] }}</span>
+                                <span class="text-[#0f5132] text-lg leading-none shrink-0" x-text="openFaq === {{ $faq['id'] }} ? '−' : '+'"></span>
+                            </button>
+                            <div x-show="openFaq === {{ $faq['id'] }}"
+                                 x-transition
+                                 class="px-5 pb-4 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-3">
+                                {{ $faq['a'] }}
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <!-- Peta Lokasi & Info Kontak -->
+            <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                <div class="aspect-[16/10] w-full bg-slate-100">
+                    <iframe
+                        title="Peta Lokasi Wisata The Nice Park Rumpin"
+                        src="https://www.google.com/maps?q=The+Nice+Park+Rumpin+Bogor&output=embed"
+                        class="w-full h-full border-0"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"></iframe>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 text-base">Lokasi Wisata The Nice Park Rumpin</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                            Kecamatan Rumpin, Kabupaten Bogor, Jawa Barat &bull; Buka Setiap Hari pukul <strong>08.00 – 17.00 WIB</strong>.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5">
+                        <a href="https://www.google.com/maps/search/?api=1&query=The+Nice+Park+Rumpin+Bogor"
+                           target="_blank"
+                           rel="noopener"
+                           class="park-btn-primary py-2.5 px-4 text-xs">
+                            Buka di Google Maps &rarr;
+                        </a>
+                        <a href="https://wa.me/62817806040"
+                           target="_blank"
+                           rel="noopener"
+                           class="park-btn-secondary py-2.5 px-4 text-xs">
+                            Hubungi WA 0817806040
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>

@@ -1,8 +1,16 @@
 <x-admin-layout>
     <x-slot name="header">
-        <div class="max-w-4xl mx-auto">
-            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">Verifikasi &amp; Check-In E-Ticket Loket</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Masukkan kode E-Ticket (`ETIX-NPR-...`) atau kode pesanan (`NPR-...`) untuk memvalidasi kedatangan pengunjung di gerbang masuk.</p>
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">Verifikasi &amp; Check-In E-Ticket Loket</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Masukkan kode E-Ticket (`ETIX-NPR-...`) atau kode pesanan (`NPR-...`) untuk memvalidasi kedatangan pengunjung di gerbang masuk.</p>
+            </div>
+            <form method="POST" action="{{ route('admin.tickets.send-reminders') }}" class="shrink-0">
+                @csrf
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition">
+                    Kirim Pengingat WA &amp; Email Hari Ini
+                </button>
+            </form>
         </div>
     </x-slot>
 
@@ -91,6 +99,15 @@
                                 <dt class="text-xs text-slate-500">Waktu Terbit</dt>
                                 <dd class="font-semibold text-slate-800 mt-0.5">{{ $ticket->issued_at->format('d M Y, H:i') }} WIB</dd>
                             </div>
+
+                            @if($ticket->checked_in_at)
+                                <div class="sm:col-span-2 p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-xs">
+                                    <span class="font-bold text-slate-800">Riwayat Check-In Loket:</span>
+                                    Divalidasi pada <strong>{{ $ticket->checked_in_at->format('d M Y, H:i') }} WIB</strong>
+                                    oleh <strong>{{ $ticket->checkedInByUser?->name ?? 'Petugas' }}</strong>
+                                    ({{ $ticket->checkedInByUser?->roleLabel() ?? 'Staf' }}).
+                                </div>
+                            @endif
 
                             @if($ticket->order->schoolSubmission)
                                 <div class="sm:col-span-2 p-4 rounded-xl bg-amber-50 border border-amber-200">

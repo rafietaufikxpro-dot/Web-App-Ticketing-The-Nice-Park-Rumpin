@@ -62,7 +62,7 @@ class ReportController extends Controller
         $pdf = Pdf::loadView('admin.reports.pdf', compact('orders', 'summary', 'filters'))
             ->setPaper('a4', 'landscape');
 
-        $filename = 'Laporan-Penjualan-NicePark-' . now()->format('Ymd-His') . '.pdf';
+        $filename = 'Laporan-Penjualan-NicePark-'.now()->format('Ymd-His').'.pdf';
 
         return $pdf->download($filename);
     }
@@ -78,7 +78,7 @@ class ReportController extends Controller
             ->latest()
             ->get();
 
-        $filename = 'Laporan-Penjualan-NicePark-' . now()->format('Ymd-His') . '.csv';
+        $filename = 'Laporan-Penjualan-NicePark-'.now()->format('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($orders) {
             $handle = fopen('php://output', 'w');
@@ -87,6 +87,7 @@ class ReportController extends Controller
 
             fputcsv($handle, [
                 'Kode Pesanan',
+                'Channel Penjualan',
                 'Tanggal Transaksi',
                 'Tanggal Kunjungan',
                 'Pelanggan',
@@ -96,23 +97,34 @@ class ReportController extends Controller
                 'Nama Sekolah',
                 'Jumlah Tiket/Peserta',
                 'Harga Satuan (Rp)',
+                'Subtotal (Rp)',
+                'Nama Promo / Diskon',
+                'Potongan Diskon (Rp)',
                 'Total Biaya (Rp)',
                 'Kode E-Ticket',
                 'Status E-Ticket',
             ]);
 
             foreach ($orders as $order) {
+                $subtotal = (float) $order->subtotal_amount > 0
+                    ? (float) $order->subtotal_amount
+                    : ((float) $order->unit_price * (int) $order->quantity);
+
                 fputcsv($handle, [
                     $order->order_code,
+                    $order->salesChannelLabel(),
                     $order->created_at->format('Y-m-d H:i'),
                     $order->visit_date->format('Y-m-d'),
-                    $order->user->name,
+                    $order->displayCustomerName(),
                     $order->user->email,
                     $order->typeLabel(),
                     $order->product->name,
                     $order->schoolSubmission?->school_name ?? '-',
                     $order->quantity,
                     (float) $order->unit_price,
+                    $subtotal,
+                    $order->hasDiscount() ? ($order->discount_name ?? 'Diskon').' ('.$order->formattedDiscountPercentage().'%)' : '-',
+                    (float) $order->discount_amount,
                     (float) $order->total_amount,
                     $order->eTicket?->ticket_code ?? '-',
                     $order->eTicket?->statusLabel() ?? '-',

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Customer;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreGeneralOrderRequest;
 use App\Http\Requests\StoreSchoolOrderRequest;
+use App\Models\Discount;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\SchoolSubmission;
@@ -38,11 +39,13 @@ class OrderController extends Controller
             abort(404, 'Produk tiket umum tidak tersedia.');
         }
 
-        return view('orders.create-general', compact('product'));
+        $activeDiscounts = Discount::activeForProduct($product);
+
+        return view('orders.create-general', compact('product', 'activeDiscounts'));
     }
 
     /**
-     * Simpan pesanan Tiket Umum (Perhitungan biaya murni di server).
+     * Simpan pesanan Tiket Umum (Perhitungan biaya & diskon murni di server).
      */
     public function storeGeneral(StoreGeneralOrderRequest $request, Product $product): RedirectResponse
     {
@@ -53,16 +56,27 @@ class OrderController extends Controller
         $validated = $request->validated();
         $quantity = (int) $validated['quantity'];
         $unitPrice = (float) $product->price;
-        $totalAmount = $unitPrice * $quantity;
+        $subtotalAmount = round($unitPrice * $quantity, 2);
+
+        $bestDiscount = Discount::resolveBestForOrder($product, $quantity);
+        $discountPercentage = $bestDiscount['discount_percentage'];
+        $discountAmount = round($subtotalAmount * ($discountPercentage / 100), 0);
+        $totalAmount = max(0, round($subtotalAmount - $discountAmount, 0));
 
         $order = Order::create([
             'order_code' => $this->generateOrderCode('GEN'),
             'user_id' => $request->user()->id,
             'product_id' => $product->id,
+            'discount_id' => $bestDiscount['discount_id'],
             'order_type' => 'general_ticket',
+            'sales_channel' => 'online',
             'visit_date' => $validated['visit_date'],
             'quantity' => $quantity,
             'unit_price' => $unitPrice,
+            'subtotal_amount' => $subtotalAmount,
+            'discount_percentage' => $discountPercentage,
+            'discount_name' => $bestDiscount['discount_name'],
+            'discount_amount' => $discountAmount,
             'total_amount' => $totalAmount,
             'status' => 'pending_payment',
         ]);
@@ -81,11 +95,13 @@ class OrderController extends Controller
             abort(404, 'Produk paket sekolah tidak tersedia.');
         }
 
-        return view('orders.create-school', compact('product'));
+        $activeDiscounts = Discount::activeForProduct($product);
+
+        return view('orders.create-school', compact('product', 'activeDiscounts'));
     }
 
     /**
-     * Simpan pengajuan Paket Kunjungan Sekolah (Perhitungan biaya murni di server, status: pending_approval).
+     * Simpan pengajuan Paket Kunjungan Sekolah (Perhitungan biaya & diskon murni di server, status: pending_approval).
      */
     public function storeSchool(StoreSchoolOrderRequest $request, Product $product): RedirectResponse
     {
@@ -96,17 +112,28 @@ class OrderController extends Controller
         $validated = $request->validated();
         $quantity = (int) $validated['quantity'];
         $unitPrice = (float) $product->price;
-        $totalAmount = $unitPrice * $quantity;
+        $subtotalAmount = round($unitPrice * $quantity, 2);
 
-        $order = DB::transaction(function () use ($request, $product, $validated, $quantity, $unitPrice, $totalAmount) {
+        $bestDiscount = Discount::resolveBestForOrder($product, $quantity);
+        $discountPercentage = $bestDiscount['discount_percentage'];
+        $discountAmount = round($subtotalAmount * ($discountPercentage / 100), 0);
+        $totalAmount = max(0, round($subtotalAmount - $discountAmount, 0));
+
+        $order = DB::transaction(function () use ($request, $product, $validated, $quantity, $unitPrice, $subtotalAmount, $bestDiscount, $discountPercentage, $discountAmount, $totalAmount) {
             $newOrder = Order::create([
                 'order_code' => $this->generateOrderCode('SCH'),
                 'user_id' => $request->user()->id,
                 'product_id' => $product->id,
+                'discount_id' => $bestDiscount['discount_id'],
                 'order_type' => 'school_package',
+                'sales_channel' => 'online',
                 'visit_date' => $validated['visit_date'],
                 'quantity' => $quantity,
                 'unit_price' => $unitPrice,
+                'subtotal_amount' => $subtotalAmount,
+                'discount_percentage' => $discountPercentage,
+                'discount_name' => $bestDiscount['discount_name'],
+                'discount_amount' => $discountAmount,
                 'total_amount' => $totalAmount,
                 'status' => 'pending_approval',
             ]);
@@ -149,7 +176,7 @@ class OrderController extends Controller
         if (! $order->canBeCancelled()) {
             return redirect()
                 ->route('orders.show', $order)
-                ->with('error', 'Pesanan dengan status "' . $order->statusLabel() . '" tidak dapat dibatalkan.');
+                ->with('error', 'Pesanan dengan status "'.$order->statusLabel().'" tidak dapat dibatalkan.');
         }
 
         DB::transaction(function () use ($order) {
@@ -162,7 +189,7 @@ class OrderController extends Controller
 
         return redirect()
             ->route('orders.show', $order)
-            ->with('success', 'Pesanan ' . $order->order_code . ' berhasil dibatalkan.');
+            ->with('success', 'Pesanan '.$order->order_code.' berhasil dibatalkan.');
     }
 
     private function generateOrderCode(string $prefix): string

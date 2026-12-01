@@ -15,13 +15,21 @@ class Order extends Model
     protected $fillable = [
         'order_code',
         'user_id',
+        'customer_name',
         'product_id',
+        'discount_id',
         'order_type',
+        'sales_channel',
         'visit_date',
         'quantity',
         'unit_price',
+        'subtotal_amount',
+        'discount_percentage',
+        'discount_name',
+        'discount_amount',
         'total_amount',
         'status',
+        'served_by',
     ];
 
     protected function casts(): array
@@ -30,6 +38,9 @@ class Order extends Model
             'visit_date' => 'date',
             'quantity' => 'integer',
             'unit_price' => 'decimal:2',
+            'subtotal_amount' => 'decimal:2',
+            'discount_percentage' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
             'total_amount' => 'decimal:2',
         ];
     }
@@ -42,6 +53,31 @@ class Order extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function discount(): BelongsTo
+    {
+        return $this->belongsTo(Discount::class);
+    }
+
+    public function servedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'served_by');
+    }
+
+    public function isWalkIn(): bool
+    {
+        return $this->sales_channel === 'walk_in';
+    }
+
+    public function salesChannelLabel(): string
+    {
+        return $this->isWalkIn() ? 'Kasir Loket (Walk-In)' : 'Online (Midtrans)';
+    }
+
+    public function displayCustomerName(): string
+    {
+        return $this->customer_name ?: ($this->user?->name ?? 'Pengunjung');
     }
 
     public function schoolSubmission(): HasOne
@@ -130,11 +166,35 @@ class Order extends Model
 
     public function formattedTotalAmount(): string
     {
-        return 'Rp ' . number_format((float) $this->total_amount, 0, ',', '.');
+        return 'Rp '.number_format((float) $this->total_amount, 0, ',', '.');
     }
 
     public function formattedUnitPrice(): string
     {
-        return 'Rp ' . number_format((float) $this->unit_price, 0, ',', '.');
+        return 'Rp '.number_format((float) $this->unit_price, 0, ',', '.');
+    }
+
+    public function hasDiscount(): bool
+    {
+        return (float) $this->discount_amount > 0;
+    }
+
+    public function formattedSubtotalAmount(): string
+    {
+        $subtotal = (float) $this->subtotal_amount > 0
+            ? (float) $this->subtotal_amount
+            : ((float) $this->unit_price * (int) $this->quantity);
+
+        return 'Rp '.number_format($subtotal, 0, ',', '.');
+    }
+
+    public function formattedDiscountAmount(): string
+    {
+        return 'Rp '.number_format((float) $this->discount_amount, 0, ',', '.');
+    }
+
+    public function formattedDiscountPercentage(): string
+    {
+        return rtrim(rtrim(number_format((float) $this->discount_percentage, 2, '.', ''), '0'), '.');
     }
 }

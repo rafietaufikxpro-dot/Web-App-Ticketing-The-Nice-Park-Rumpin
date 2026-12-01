@@ -67,6 +67,11 @@
             Daftar dengan Google
         </a>
 
+        <a href="{{ route('auth.whatsapp.phone') }}"
+           class="w-full inline-flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 text-emerald-900 font-bold text-sm shadow-sm transition">
+            <span>Daftar / Masuk via Nomor WhatsApp (OTP)</span>
+        </a>
+
         <div class="text-center pt-2 text-xs text-stone-600">
             Sudah punya akun?
             <a class="font-bold text-emerald-800 hover:underline" href="{{ route('login') }}">

@@ -72,7 +72,34 @@
 
         <!-- Tabel Transaksi Lunas -->
         <div class="park-card overflow-hidden">
-            <div class="overflow-x-auto">
+            <!-- Mobile & Tablet Card View -->
+            <div class="lg:hidden divide-y divide-slate-200">
+                @forelse($orders as $order)
+                    <div class="p-4 space-y-2.5 text-xs">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="font-bold text-slate-900 text-sm">{{ $order->order_code }}</div>
+                                <div class="text-slate-500">{{ $order->user->name }} @if($order->schoolSubmission) &bull; {{ $order->schoolSubmission->school_name }} @endif</div>
+                            </div>
+                            <span class="font-extrabold text-[#0f5132] text-sm shrink-0">{{ $order->formattedTotalAmount() }}</span>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                            <div class="font-semibold text-slate-900">{{ $order->product->name }} ({{ $order->quantity }})</div>
+                            <div class="text-slate-600">Transaksi: {{ $order->created_at->format('d M Y') }} &bull; Kunjungan: <strong>{{ $order->visit_date->format('d M Y') }}</strong></div>
+                            @if($order->eTicket)
+                                <div class="font-mono font-bold text-slate-800">{{ $order->eTicket->ticket_code }} ({{ $order->eTicket->statusLabel() }})</div>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="p-8 text-center text-sm text-slate-500">
+                        Tidak ada transaksi lunas pada periode tanggal yang dipilih.
+                    </div>
+                @endforelse
+            </div>
+
+            <!-- Desktop Table View -->
+            <div class="hidden lg:block overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500 font-bold">
                         <tr>

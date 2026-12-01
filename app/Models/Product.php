@@ -14,7 +14,9 @@ class Product extends Model
         'name',
         'type',
         'price',
+        'discount_percentage',
         'min_participants',
+        'max_participants',
         'description',
         'terms',
         'image',
@@ -25,7 +27,9 @@ class Product extends Model
     {
         return [
             'price' => 'decimal:2',
+            'discount_percentage' => 'decimal:2',
             'min_participants' => 'integer',
+            'max_participants' => 'integer',
             'is_active' => 'boolean',
         ];
     }
@@ -54,9 +58,34 @@ class Product extends Model
         };
     }
 
+    public function hasDiscount(): bool
+    {
+        return (float) $this->discount_percentage > 0;
+    }
+
+    public function discountedPrice(): float
+    {
+        $price = (float) $this->price;
+        if (! $this->hasDiscount()) {
+            return $price;
+        }
+
+        return round($price * (1 - ((float) $this->discount_percentage / 100)), 2);
+    }
+
     public function formattedPrice(): string
     {
-        return 'Rp ' . number_format((float) $this->price, 0, ',', '.');
+        return 'Rp '.number_format((float) $this->price, 0, ',', '.');
+    }
+
+    public function formattedDiscountedPrice(): string
+    {
+        return 'Rp '.number_format($this->discountedPrice(), 0, ',', '.');
+    }
+
+    public function formattedDiscountPercentage(): string
+    {
+        return rtrim(rtrim(number_format((float) $this->discount_percentage, 2, '.', ''), '0'), '.');
     }
 
     public function imageUrl(): string
@@ -70,7 +99,7 @@ class Product extends Model
                 return asset($this->image);
             }
 
-            return asset('storage/' . ltrim($this->image, '/'));
+            return asset('storage/'.ltrim($this->image, '/'));
         }
 
         $nameLower = strtolower($this->name);
@@ -85,6 +114,6 @@ class Product extends Model
                 : 'eksporasi maksimal.jpg';
         }
 
-        return asset('images/' . rawurlencode($file));
+        return asset('images/'.rawurlencode($file));
     }
 }

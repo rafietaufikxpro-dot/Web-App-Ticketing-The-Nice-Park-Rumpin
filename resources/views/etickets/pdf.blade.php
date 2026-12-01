@@ -101,8 +101,15 @@
                     <td class="value">{{ $order->quantity }} {{ $order->order_type === 'general_ticket' ? 'Tiket' : 'Peserta' }}</td>
                 </tr>
                 <tr>
-                    <td class="label">Nama Pemesan</td>
-                    <td class="value">{{ $order->user->name }} ({{ $order->user->email }})</td>
+                    <td class="label">Nama Pemesan / Pengunjung</td>
+                    <td class="value">
+                        {{ $order->displayCustomerName() }}
+                        @if(! $order->isWalkIn())
+                            ({{ $order->user->email }})
+                        @else
+                            (Kasir Loket)
+                        @endif
+                    </td>
                 </tr>
                 @if($order->schoolSubmission)
                     <tr>
@@ -112,6 +119,16 @@
                     <tr>
                         <td class="label">Penanggung Jawab (PIC)</td>
                         <td class="value">{{ $order->schoolSubmission->pic_name }} ({{ $order->schoolSubmission->pic_phone }})</td>
+                    </tr>
+                @endif
+                @if($order->hasDiscount())
+                    <tr>
+                        <td class="label">Subtotal</td>
+                        <td class="value">{{ $order->formattedSubtotalAmount() }}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">{{ $order->discount_name ?? 'Diskon' }} ({{ $order->formattedDiscountPercentage() }}%)</td>
+                        <td class="value" style="color: #be123c;">- {{ $order->formattedDiscountAmount() }}</td>
                     </tr>
                 @endif
                 <tr>

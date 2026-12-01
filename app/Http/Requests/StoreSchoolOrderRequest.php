@@ -23,8 +23,8 @@ class StoreSchoolOrderRequest extends FormRequest
             'school_name' => ['required', 'string', 'max:255'],
             'pic_name' => ['required', 'string', 'max:255'],
             'pic_phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s()]{8,20}$/'],
-            'visit_date' => ['required', 'date', 'after_or_equal:' . $minVisitDate],
-            'quantity' => ['required', 'integer', 'min:' . $minParticipants, 'max:1000'],
+            'visit_date' => ['required', 'date', 'after_or_equal:'.$minVisitDate],
+            'quantity' => ['required', 'integer', 'min:'.$minParticipants, 'max:1000'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }

@@ -22,7 +22,57 @@
             </div>
         @else
             <div class="park-card overflow-hidden">
-                <div class="overflow-x-auto">
+                <!-- Mobile & Tablet Card View (Anti Terpotong) -->
+                <div class="lg:hidden divide-y divide-stone-200">
+                    @foreach($orders as $order)
+                        <div class="p-4 space-y-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <span class="font-bold text-stone-900 text-sm block">{{ $order->order_code }}</span>
+                                    <span class="text-xs text-stone-500">{{ $order->created_at->format('d M Y, H:i') }} WIB</span>
+                                </div>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 {{ $order->statusBadgeClasses() }}">
+                                    {{ $order->statusLabel() }}
+                                </span>
+                            </div>
+
+                            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80 text-xs space-y-1">
+                                <div class="font-bold text-stone-900">{{ $order->product->name }}</div>
+                                <div class="text-stone-600">
+                                    Kunjungan: <strong>{{ $order->visit_date->format('d M Y') }}</strong> &bull;
+                                    {{ $order->quantity }} {{ $order->order_type === 'general_ticket' ? 'Tiket' : 'Peserta' }}
+                                    @if($order->schoolSubmission)
+                                        &bull; {{ $order->schoolSubmission->school_name }}
+                                    @endif
+                                </div>
+                                <div class="pt-1 border-t border-stone-200/70 font-extrabold text-[#1f513b] text-sm">
+                                    {{ $order->formattedTotalAmount() }}
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <a href="{{ route('orders.show', $order) }}" class="flex-1 text-center park-btn-secondary py-2 px-3 text-xs">
+                                    Detail
+                                </a>
+
+                                @if($order->canBePaid())
+                                    <a href="{{ route('orders.pay', $order) }}" class="flex-1 text-center park-btn-primary py-2 px-3 text-xs">
+                                        Bayar Sekarang
+                                    </a>
+                                @endif
+
+                                @if($order->isPaid() && $order->eTicket)
+                                    <a href="{{ route('etickets.show', $order) }}" class="flex-1 text-center py-2 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+                                        E-Ticket
+                                    </a>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                <!-- Desktop Table View -->
+                <div class="hidden lg:block overflow-x-auto">
                     <table class="min-w-full divide-y divide-stone-200 text-sm">
                         <thead class="bg-stone-50 text-xs uppercase text-stone-500 font-bold">
                             <tr>

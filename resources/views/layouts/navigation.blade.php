@@ -7,7 +7,6 @@
             <span>Kec. Rumpin, Kabupaten Bogor</span>
         </div>
         <div class="flex items-center gap-5">
-            <span>Info Reservasi: <strong class="text-amber-300">0817-8060-40</strong></span>
             <a href="https://www.instagram.com/theniceparkrumpin/" target="_blank" rel="noopener" class="hover:text-amber-300 transition font-semibold">
                 IG @theniceparkrumpin
             </a>
@@ -49,12 +48,14 @@
                         Paket Sekolah
                     </a>
                     @auth
-                        <a href="{{ route('orders.index') }}" class="hover:text-[#0f5132] transition {{ request()->routeIs('orders.*') || request()->routeIs('etickets.*') ? 'text-[#0f5132] font-bold' : '' }}">
-                            Pesanan Saya
-                        </a>
-                        @if(Auth::user()->isAdmin())
-                            <a href="{{ route('admin.dashboard') }}" class="text-amber-700 hover:text-amber-800 font-bold transition">
-                                Panel Admin
+                        @if(Auth::user()->isCustomer())
+                            <a href="{{ route('orders.index') }}" class="hover:text-[#0f5132] transition {{ request()->routeIs('orders.*') || request()->routeIs('etickets.*') ? 'text-[#0f5132] font-bold' : '' }}">
+                                Pesanan Saya
+                            </a>
+                        @endif
+                        @if(Auth::user()->isStaff())
+                            <a href="{{ Auth::user()->defaultHomeRoute() }}" class="text-amber-700 hover:text-amber-800 font-bold transition">
+                                Panel {{ Auth::user()->roleLabel() }}
                             </a>
                         @endif
                     @endauth
@@ -63,10 +64,6 @@
 
             <!-- Right Actions -->
             <div class="hidden sm:flex items-center gap-3">
-                <a href="{{ route('catalog.index') }}#tiket" class="px-4 py-2 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white text-xs sm:text-sm font-bold shadow-sm transition">
-                    Beli Tiket
-                </a>
-
                 @auth
                     <x-dropdown align="right" width="56">
                         <x-slot name="trigger">
@@ -89,15 +86,15 @@
                         </x-slot>
 
                         <x-slot name="content">
-                            @if(Auth::user()->isAdmin())
-                                <x-dropdown-link :href="route('admin.dashboard')">
-                                    Dashboard Admin
+                            @if(Auth::user()->isStaff())
+                                <x-dropdown-link :href="Auth::user()->defaultHomeRoute()">
+                                    Panel {{ Auth::user()->roleLabel() }}
+                                </x-dropdown-link>
+                            @else
+                                <x-dropdown-link :href="route('orders.index')">
+                                    Riwayat Pesanan Saya
                                 </x-dropdown-link>
                             @endif
-
-                            <x-dropdown-link :href="route('orders.index')">
-                                Riwayat Pesanan Saya
-                            </x-dropdown-link>
 
                             <x-dropdown-link :href="route('profile.edit')">
                                 Pengaturan Profil
@@ -142,9 +139,11 @@
             <a href="{{ route('catalog.index') }}#tiket" class="block px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">Harga Tiket</a>
             <a href="{{ route('catalog.index') }}#rombongan-sekolah" class="block px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">Paket Sekolah</a>
             @auth
-                <a href="{{ route('orders.index') }}" class="block px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">Pesanan Saya</a>
-                @if(Auth::user()->isAdmin())
-                    <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 rounded-lg text-amber-700 font-bold hover:bg-amber-50">Panel Admin</a>
+                @if(Auth::user()->isCustomer())
+                    <a href="{{ route('orders.index') }}" class="block px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">Pesanan Saya</a>
+                @endif
+                @if(Auth::user()->isStaff())
+                    <a href="{{ Auth::user()->defaultHomeRoute() }}" class="block px-3 py-2 rounded-lg text-amber-700 font-bold hover:bg-amber-50">Panel {{ Auth::user()->roleLabel() }}</a>
                 @endif
             @endauth
         </div>

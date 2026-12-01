@@ -18,12 +18,17 @@ class ETicket extends Model
         'qr_payload',
         'issued_at',
         'status',
+        'checked_in_by',
+        'checked_in_at',
+        'reminder_sent_at',
     ];
 
     protected function casts(): array
     {
         return [
             'issued_at' => 'datetime',
+            'checked_in_at' => 'datetime',
+            'reminder_sent_at' => 'datetime',
         ];
     }
 
@@ -32,8 +37,25 @@ class ETicket extends Model
         return $this->belongsTo(Order::class);
     }
 
+    public function checkedInByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'checked_in_by');
+    }
+
+    public function isExpired(): bool
+    {
+        return $this->status === 'valid'
+            && $this->order !== null
+            && $this->order->visit_date !== null
+            && $this->order->visit_date->isBefore(today());
+    }
+
     public function statusLabel(): string
     {
+        if ($this->isExpired()) {
+            return 'Hangus / Kedaluwarsa';
+        }
+
         return match ($this->status) {
             'valid' => 'Aktif / Berlaku',
             'used' => 'Sudah Digunakan',
